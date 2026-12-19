@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CGPA Tracker</title>
+<meta name="claude:search" content="A personal CGPA and SGPA tracker. Add, edit and delete semesters and courses, and see CGPA, trend charts, grade distribution, credits per semester, weakest courses and a target-CGPA planner. Looks like a GPA calculator app dashboard.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#eef3fa;--card:#fff;--tx:#0f1d33;--mut:#64748b;--pri:#0b74de;--acc:#14b8a6;--warn:#f59e0b;--bd:#e2e8f0;--sh:0 4px 18px rgba(15,29,51,.07);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1220;--card:#131e33;--tx:#e8eefb;--mut:#93a3bd;--pri:#4aa3ff;--acc:#2dd4bf;--bd:#223250;--sh:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1220;--card:#131e33;--tx:#e8eefb;--mut:#93a3bd;--pri:#4aa3ff;--acc:#2dd4bf;--bd:#223250;--sh:none;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.w{max-width:880px;margin:0 auto;padding:14px 14px 90px}
+h1{font-size:20px;margin:6px 0 2px}h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin:12px 0;box-shadow:var(--sh)}
+.hero{background:linear-gradient(135deg,#0b74de,#1fa2ff 60%,#14b8a6);color:#fff;border:0;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:132px;height:132px;flex:none}.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;line-height:1}
+.ring small{font-size:11px;opacity:.85;font-weight:400;margin-top:4px}
+.hs{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-width:200px}
+.hs div{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 10px}.hs span{display:block;font-size:11px;opacity:.85}.hs strong{font-size:18px}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.tabs button{flex:1;border:0;background:none;color:var(--mut);padding:9px;border-radius:10px;font:inherit;font-weight:600}
+.tabs button.on{background:var(--pri);color:#fff}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.g2 .card{margin:0}.cv{position:relative;height:230px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.tile{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}.tile span{font-size:12px;color:var(--mut)}.tile strong{display:block;font-size:20px}
+.row{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:12px;background:color-mix(in srgb,var(--pri) 9%,var(--card));margin:8px 0;width:100%;border:0;color:var(--tx);font:inherit;text-align:left}
+.row .n{flex:1;font-weight:600}.row .c{color:var(--mut);font-size:13px;width:78px}.row .gp{font-weight:700;width:50px;text-align:right}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}
+.chip{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:99px;font:inherit;font-weight:600}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn{border:0;background:var(--pri);color:#fff;padding:11px 16px;border-radius:12px;font:inherit;font-weight:600}
+.btn.o{background:none;border:1px solid var(--bd);color:var(--tx)}.btn.d{background:#e5484d}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;font-size:28px;padding:0;box-shadow:0 6px 18px rgba(11,116,222,.4);z-index:6}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+#m{position:fixed;inset:0;background:rgba(5,10,20,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#m.on{display:flex}#m>div{background:var(--card);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.bar{height:8px;border-radius:9px;background:var(--bd);overflow:hidden;flex:1}.bar i{display:block;height:100%;background:var(--warn)}
+.ls{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}.ls span:first-child{flex:1}
+.up{color:#22c55e}.dn{color:#ef4444}.r{display:flex;gap:8px}.r>*{flex:1}
+</style></head><body><div class="w">
+<div style="display:flex;justify-content:space-between;align-items:center"><div><h1>CGPA Tracker</h1><div class="sub">Your academic progress, semester by semester</div></div><button class="btn o" onclick="theme()" aria-label="Toggle theme">◐</button></div>
+<div class="tabs" style="margin-top:12px"><button id="t0" onclick="tab(0)">Dashboard</button><button id="t1" onclick="tab(1)">Semesters</button><button id="t2" onclick="tab(2)">Planner</button></div>
+<div id="v"></div></div>
+<button class="btn fab" id="fab" onclick="openC()" aria-label="Add course">+</button>
+<div id="m"><div id="mb"></div></div>
+<script>
+const G=[["A+",4],["A",3.75],["A-",3.5],["B+",3.25],["B",3],["B-",2.75],["C+",2.5],["C",2.25],["D",2],["F",0]];
+const KEY="cgpa-tracker-v2",$=id=>document.getElementById(id),E=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const f2=x=>x.toFixed(2),uid=()=>Math.random().toString(36).slice(2,9);
+const letter=g=>(G.find(x=>x[1]==g)||["–"])[0];
+function seed(){const k=(n,cr,gp)=>({id:uid(),n,cr,gp});return{sems:[
+{n:1,c:[k("ANS",3,4),k("PLS",3,4),k("IGEB",3,4),k("ANS Lab",1,4),k("PLS Lab",1,4),k("Chemistry",3,4),k("Chemistry Lab",1.5,3.25),k("SSS",3,4),k("MCB Lab",1,4),k("MCB",3,3.5)]},
+{n:2,c:[k("Genetics",3,4),k("Cytology",3,4),k("Biochemistry",3,4),k("SCW",2,4),k("English",2,4),k("English Lab",1,3.5),k("Python Lab",3,4),k("Biochemistry Lab",1,4),k("Cytology Lab",1,4),k("Central Viva",1,4)]},
+{n:3,c:[k("Math",2,4),k("Biofer",3,4),k("Mol Bio",3,4),k("Animal Sc",3,4),k("Pb",3,4),k("Enzy",2,3.75),k("MG",3,4),k("Ans Lab",1,3.75),k("Pb Lab",1,4),k("Biofer Lab",1,4)]},
+{n:4,c:[k("Env Bio",3,3.75),k("Food Bio",3,4),k("Metabolism",2,3.75),k("ABR",3,4),k("Biostat",3,4),k("BUS",2,3.75),k("ABR Lab",1,4),k("Seminar",1,4),k("Food Lab",1,4),k("Env Lab",1,4)]},
+{n:5,c:[]}]}}
+let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D||!D.sems){try{const o=JSON.parse(localStorage.getItem("cgpa-tracker-v1"));if(o&&o.sems){const z=o.sems.some(s=>s.n==3&&!s.c.length);D={sems:o.sems.filter(s=>!(z&&s.n==3&&!s.c.length)).map(s=>({...s,n:z&&s.n>3?s.n-1:s.n}))}}}catch(e){}}
+if(!D||!D.sems)D=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));localStorage.setItem(KEY+"-ts",Date.now())}catch(e){}push()};
+let T=0,sel=5,ed=null,cd=false,TG=3.9,RC=20,charts=[];
+const pts=s=>s.c.reduce((a,x)=>a+x.cr*x.gp,0),crd=s=>s.c.reduce((a,x)=>a+x.cr,0);
+function stats(){let P=0,C=0;return D.sems.slice().sort((a,b)=>a.n-b.n).filter(s=>s.c.length).map(s=>{P+=pts(s);C+=crd(s);return{n:s.n,sg:pts(s)/crd(s),cr:crd(s),cg:P/C,C,P}})}
+const all=()=>D.sems.flatMap(s=>s.c.map(c=>({...c,s:s.n})));
+const isLab=c=>/lab|viva/i.test(c.n);
+function tab(i){T=i;cd=false;render()}
+function theme(){const r=document.documentElement,d=getComputedStyle(r).colorScheme=="dark";r.dataset.theme=d?"light":"dark";render()}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>render());
+function render(){
+charts.forEach(c=>c.destroy());charts=[];
+[0,1,2].forEach(i=>$("t"+i).classList.toggle("on",i==T));
+$("fab").style.display=T==1?"block":"none";
+$("v").innerHTML=[dash,sems,plan][T]();
+if(T==0)drawCharts();
+if(T==2)calc();
+}
+function dash(){
+const S=stats();if(!S.length)return'<div class="card">No results yet. Add courses in the Semesters tab.</div>';
+const L=S[S.length-1],pv=S[S.length-2],best=S.reduce((a,b)=>b.sg>a.sg?b:a),A=all(),
+th=A.filter(c=>!isLab(c)),lb=A.filter(isLab),av=a=>a.length?f2(a.reduce((x,c)=>x+c.cr*c.gp,0)/a.reduce((x,c)=>x+c.cr,0)):"–",
+ap=Math.round(100*A.filter(c=>c.gp==4).length/A.length),
+dl=pv?L.cg-pv.cg:0,circ=2*Math.PI*54,
+weak=A.filter(c=>c.gp<4).sort((a,b)=>a.gp-b.gp||b.cr-a.cr).slice(0,6);
+return`<div class="card hero"><div class="ring"><svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="54" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="11"/><circle cx="66" cy="66" r="54" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ*(1-L.cg/4)}"/></svg><b>${f2(L.cg)}<small>CGPA / 4.00</small></b></div>
+<div class="hs"><div><span>Total credits</span><strong>${L.C}</strong></div><div><span>Semesters</span><strong>${S.length}</strong></div><div><span>Latest SGPA (Sem ${L.n})</span><strong>${f2(L.sg)}</strong></div><div><span>CGPA change</span><strong>${pv?(dl>=0?"▲ ":"▼ ")+f2(Math.abs(dl)):"–"}</strong></div></div></div>
+<div class="tiles"><div class="tile"><span>Best semester</span><strong>Sem ${best.n} · ${f2(best.sg)}</strong></div><div class="tile"><span>Courses taken</span><strong>${A.length}</strong></div><div class="tile"><span>A+ courses</span><strong>${ap}%</strong></div><div class="tile"><span>Theory GPA</span><strong>${av(th)}</strong></div><div class="tile"><span>Lab / viva GPA</span><strong>${av(lb)}</strong></div><div class="tile"><span>Quality points</span><strong>${f2(L.P)}</strong></div></div>
+<div class="g2"><div class="card"><h2>SGPA vs CGPA trend</h2><div class="cv"><canvas id="c1"></canvas></div></div>
+<div class="card"><h2>Credits per semester</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+<div class="card"><h2>Grade distribution</h2><div class="cv"><canvas id="c3"></canvas></div></div>
+<div class="card"><h2>Room to improve</h2>${weak.length?weak.map(c=>`<div class="ls"><span>${E(c.n)} <span class="sub">Sem ${c.s}</span></span><div class="bar"><i style="width:${c.gp/4*100}%"></i></div><b>${c.gp}</b></div>`).join(""):'<div class="sub">Perfect 4.00 across the board. 🎉</div>'}<div class="sub" style="margin-top:8px">Lowest-scoring courses, heaviest credits first on ties.</div></div></div>`}
+function drawCharts(){
+const S=stats(),cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim();
+Chart.defaults.color=g("--mut");Chart.defaults.borderColor=g("--bd");Chart.defaults.font.family="system-ui,sans-serif";
+const mn=Math.max(0,Math.floor((Math.min(...S.map(s=>Math.min(s.sg,s.cg)))-.15)*10)/10),lb=S.map(s=>"Sem "+s.n);
+const o={responsive:true,maintainAspectRatio:false};
+charts.push(new Chart($("c1"),{type:"line",data:{labels:lb,datasets:[{label:"SGPA",data:S.map(s=>+f2(s.sg)),borderColor:g("--acc"),backgroundColor:g("--acc")+"22",fill:true,tension:.35,pointRadius:5},{label:"CGPA",data:S.map(s=>+f2(s.cg)),borderColor:g("--pri"),borderWidth:3,tension:.35,pointRadius:5}]},options:{...o,scales:{y:{min:mn,max:4}},plugins:{legend:{position:"bottom"}}}}));
+charts.push(new Chart($("c2"),{type:"bar",data:{labels:lb,datasets:[{label:"Credits",data:S.map(s=>s.cr),backgroundColor:g("--pri"),borderRadius:8},{type:"line",label:"Cumulative",data:S.map(s=>s.C),borderColor:g("--warn"),tension:.3}]},options:{...o,plugins:{legend:{position:"bottom"}}}}));
+const cnt=G.map(x=>all().filter(c=>c.gp==x[1]).length),ix=cnt.map((n,i)=>n?i:-1).filter(i=>i>=0);
+charts.push(new Chart($("c3"),{type:"doughnut",data:{labels:ix.map(i=>G[i][0]+" ("+G[i][1]+")"),datasets:[{data:ix.map(i=>cnt[i]),backgroundColor:["#14b8a6","#0b74de","#8b5cf6","#f59e0b","#ef4444","#ec4899","#64748b","#84cc16","#06b6d4"],borderColor:g("--card"),borderWidth:2}]},options:{...o,cutout:"62%",plugins:{legend:{position:"right"}}}}));
+}
+function sems(){
+if(!D.sems.find(s=>s.n==sel))sel=D.sems.length?D.sems[0].n:0;
+const s=D.sems.find(x=>x.n==sel),srt=D.sems.slice().sort((a,b)=>a.n-b.n);
+let h=`<div class="chips" style="margin-top:12px">${srt.map(x=>`<button class="chip ${x.n==sel?"on":""}" onclick="sel=${x.n};cd=false;render()">Sem ${x.n}</button>`).join("")}<button class="chip" onclick="addSem()">+ Semester</button></div>`;
+if(!s)return h;
+const sg=s.c.length?f2(pts(s)/crd(s)):"0.00",st=stats().find(x=>x.n==s.n);
+h+=`<div class="card hero" style="justify-content:space-between"><div><div style="font-size:13px;opacity:.9">SGPA · Semester ${s.n}</div><div style="font-size:42px;font-weight:800;line-height:1.1">${sg}</div></div><div style="text-align:right"><div style="opacity:.9;font-size:13px">Credits ${crd(s)}</div><div style="opacity:.9;font-size:13px">CGPA so far ${st?f2(st.cg):"–"}</div></div></div>`;
+h+=s.c.length?s.c.map(c=>`<button class="row" onclick="openC('${c.id}')"><span class="n">${E(c.n)}</span><span class="c">Credit ${c.cr}</span><span class="gp">${c.gp} <span class="sub">${letter(c.gp)}</span></span></button>`).join(""):'<div class="card sub" style="text-align:center">No courses yet. Tap + to add one.<br>Empty semesters are left out of your CGPA.</div>';
+return h+`<div style="margin-top:16px"><button class="btn o" onclick="delSem()">${cd?"Tap again to delete Semester "+s.n:"Delete semester"}</button></div>`}
+function addSem(){const n=D.sems.reduce((a,s)=>Math.max(a,s.n),0)+1;D.sems.push({n,c:[]});sel=n;save();render()}
+function delSem(){if(!cd){cd=true;return render()}D.sems=D.sems.filter(s=>s.n!=sel);cd=false;save();render()}
+function openC(id){
+const s=D.sems.find(x=>x.n==sel);if(!s)return;const c=id?s.c.find(x=>x.id==id):null;ed=id||null;
+$("mb").innerHTML=`<h2>${c?"Update course":"Add course"} · Sem ${sel}</h2><label>Course name</label><input id="fn" value="${c?E(c.n):""}" placeholder="e.g. Genetics"><div class="r"><div><label>Credit</label><input id="fc" type="number" step="0.25" min="0" value="${c?c.cr:""}" placeholder="3"></div><div><label>Grade</label><select id="fg">${G.map(x=>`<option value="${x[1]}" ${c&&c.gp==x[1]?"selected":""}>${x[0]} · ${x[1]}</option>`).join("")}</select></div></div><label>Or enter a custom GPA (optional)</label><input id="fx" type="number" step="0.01" min="0" max="4" placeholder="overrides grade">
+<div id="er" class="dn sub"></div><div class="r" style="margin-top:14px"><button class="btn o" onclick="closeM()">Cancel</button>${c?'<button class="btn d" onclick="delC()">Delete</button>':""}<button class="btn" onclick="saveC()">${c?"Update":"Add"}</button></div>`;
+$("m").classList.add("on")}
+const closeM=()=>$("m").classList.remove("on");
+$("m").addEventListener("click",e=>{if(e.target.id=="m")closeM()});
+function saveC(){
+const cr=parseFloat($("fc").value),x=$("fx").value,gp=x!==""?parseFloat(x):parseFloat($("fg").value);
+if(!(cr>0))return $("er").textContent="Enter a credit above 0.";
+if(!(gp>=0&&gp<=4))return $("er").textContent="GPA must be between 0 and 4.";
+const s=D.sems.find(v=>v.n==sel),o={n:$("fn").value.trim()||"Course",cr,gp};
+if(ed)Object.assign(s.c.find(c=>c.id==ed),o);else s.c.push({id:uid(),...o});
+save();closeM();render()}
+function delC(){const s=D.sems.find(v=>v.n==sel);s.c=s.c.filter(c=>c.id!=ed);save();closeM();render()}
+function plan(){const S=stats(),L=S[S.length-1];
+return`<div class="card"><h2>Target CGPA planner</h2><div class="sub">Current CGPA ${L?f2(L.cg):"–"} over ${L?L.C:0} credits.</div><div class="r"><div><label>Target CGPA</label><input id="pt" type="number" step="0.01" min="0" max="4" value="${TG}" oninput="calc()"></div><div><label>Upcoming credits</label><input id="pr" type="number" step="0.5" min="1" value="${RC}" oninput="calc()"></div></div><div id="po" style="margin-top:14px"></div></div>
+${cloud()}<div class="card"><h2>Backup &amp; restore</h2><div class="sub">Data lives in this browser. Copy the backup text somewhere safe, or paste one here to restore it.</div><textarea id="bk" rows="5" style="margin:10px 0"></textarea><div class="r"><button class="btn o" onclick="exp()">Export</button><button class="btn" onclick="imp()">Import</button></div><div id="bm" class="sub" style="margin-top:8px"></div><button class="btn o" style="margin-top:10px" onclick="rst()">${cd?"Tap again to reset everything":"Reset to starting data"}</button></div>`}
+function calc(){
+TG=parseFloat($("pt").value)||0;RC=parseFloat($("pr").value)||1;
+const S=stats(),L=S[S.length-1]||{C:0,P:0},need=(TG*(L.C+RC)-L.P)/RC;
+let m=need>4?`<b class="dn">Not reachable.</b> Even a 4.00 SGPA would give a CGPA of ${f2((L.P+4*RC)/(L.C+RC))}.`:need<=0?`<b class="up">Already secured.</b> Any result keeps you above ${f2(TG)}.`:`You need an SGPA of <b style="font-size:22px">${f2(need)}</b> across the next ${RC} credits.`;
+m+=`<div class="tiles">${[3,3.5,3.75,4].map(g=>`<div class="tile"><span>If SGPA is ${g}</span><strong>${f2((L.P+g*RC)/(L.C+RC))}</strong></div>`).join("")}</div>`;
+$("po").innerHTML=m}
+function exp(){$("bk").value=JSON.stringify(D);try{$("bk").select();navigator.clipboard.writeText($("bk").value);$("bm").textContent="Exported. Copied if your browser allows it."}catch(e){$("bm").textContent="Exported. Copy the text above."}}
+function imp(){try{const d=JSON.parse($("bk").value);if(!d.sems)throw 0;D=d;save();T=0;render()}catch(e){$("bm").textContent="That doesn’t look like valid backup text."}}
+function rst(){if(!cd){cd=true;return render()}D=seed();cd=false;save();T=0;render()}
+/* ===== CLOUD SYNC (Firebase) — paste your config values below ===== */
+const FIREBASE_CONFIG={apiKey:"AIzaSyCE3oApa-QMaAOIZ40Oa8dCE0VTxaGG56s",authDomain:"cg-tracker-851cd.firebaseapp.com",projectId:"cg-tracker-851cd",appId:"1:1032887855700:web:34a24374a623697ddbdbc1"};
+/* ================================================================= */
+let fb=null,user=null,syncMsg="",unsub=null;
+const ts=()=>+localStorage.getItem(KEY+"-ts")||0;
+function msg(t){syncMsg=t;const e=$("sm");if(e)e.textContent=t}
+function push(){if(!fb||!user)return;fb.d.doc("users/"+user.uid).set({json:JSON.stringify(D),ts:ts()||Date.now()}).then(()=>msg("Synced ✓ "+new Date().toLocaleTimeString())).catch(e=>msg("Sync error: "+e.message))}
+try{if(!FIREBASE_CONFIG.apiKey.startsWith("PASTE")){firebase.initializeApp(FIREBASE_CONFIG);fb={a:firebase.auth(),d:firebase.firestore()};
+fb.a.onAuthStateChanged(u=>{user=u;if(unsub){unsub();unsub=null}
+if(u){msg("Connecting…");unsub=fb.d.doc("users/"+u.uid).onSnapshot(sn=>{const r=sn.data();
+if(r&&r.json&&r.ts>ts()){try{D=JSON.parse(r.json);localStorage.setItem(KEY,r.json);localStorage.setItem(KEY+"-ts",r.ts);msg("Synced ✓ "+new Date().toLocaleTimeString());render()}catch(e){msg("Could not read cloud data")}}
+else if(!r||r.ts<ts()||!r.json)push();else msg("Synced ✓ "+new Date().toLocaleTimeString())},e=>msg("Sync error: "+e.message))}
+if(T==2)render()})}}catch(e){fb=null}
+function cloud(){
+if(!fb)return'<div class="card"><h2>Cloud sync</h2><div class="sub">Not set up yet. Paste your Firebase config at the top of the sync section in the script.</div></div>';
+return'<div class="card"><h2>Cloud sync</h2>'+(user?`<div class="sub">Signed in as ${E(user.email)}</div><div id="sm" style="margin:8px 0">${E(syncMsg)}</div><button class="btn o" onclick="fb.a.signOut()">Sign out</button>`:`<label>Email</label><input id="se" type="email" autocomplete="username"><label>Password (6+ characters)</label><input id="sp" type="password" autocomplete="current-password"><div class="r" style="margin-top:12px"><button class="btn" onclick="auth(0)">Sign in</button><button class="btn o" onclick="auth(1)">Create account</button></div><div id="sm" class="dn sub" style="margin-top:8px"></div>`)+'</div>'}
+function auth(n){const e=$("se").value.trim(),p=$("sp").value;msg("Working…");(n?fb.a.createUserWithEmailAndPassword(e,p):fb.a.signInWithEmailAndPassword(e,p)).catch(x=>msg(x.message))}
+render();
+</script></body></html>
