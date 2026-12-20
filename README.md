@@ -34,12 +34,10 @@
 | Dashboard & Trends | Faculty Workload Analytics |
 | :---: | :---: |
 | ![Dashboard](screenshots/dashboard.png) | ![Faculty Analytics](screenshots/faculty.png) |
-| *Degree completion, SGPA vs. CGPA, grade mix* | *50/50 vs. full credit, Theory/Lab split, `n = 1` flags* |
 
 | Semester Workspace | Target Trajectory & PDF Export |
 | :---: | :---: |
 | ![Semesters](screenshots/semesters.png) | ![Planner](screenshots/planner.png) |
-| *8-semester GEB syllabus & custom GPAs* | *Scenario fan chart + jsPDF transcript report* |
 
 ---
 
