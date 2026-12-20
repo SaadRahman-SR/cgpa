@@ -31,11 +31,11 @@
 
 ## Visual Preview
 
-| Dashboard & Trends | Faculty Workload Analytics |
+| Dashboard & Trends | Faculty Analytics |
 | :---: | :---: |
 | ![Dashboard](screenshots/dashboard.png) | ![Faculty Analytics](screenshots/faculty.png) |
 
-| Semester Workspace | Target Trajectory & PDF Export |
+| Semesters | Target Trajectory |
 | :---: | :---: |
 | ![Semesters](screenshots/semesters.png) | ![Planner](screenshots/planner.png) |
 
